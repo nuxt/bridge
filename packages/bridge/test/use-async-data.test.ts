@@ -1,7 +1,8 @@
 import { it, describe, beforeEach, beforeAll, afterAll, expect, vi } from 'vitest'
-import { effectScope, nextTick, ref } from 'vue'
+import { effectScope, nextTick, ref, watch } from 'vue'
 import type { NuxtAppCompat } from '@nuxt/bridge-schema'
 import { useLazyAsyncData, setNuxtAppInstance } from '../src/runtime'
+import { useAsyncData } from '../src/runtime/composables/asyncData'
 
 const flushPromises = () => new Promise(resolve => setTimeout(resolve, 0))
 
@@ -195,5 +196,37 @@ describe('useLazyAsyncData', () => {
     await flushPromises()
 
     expect(handler).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('useAsyncData', () => {
+  beforeAll(() => {
+    process.client = true
+  })
+
+  afterAll(() => {
+    process.client = false
+    setNuxtAppInstance(null)
+  })
+
+  beforeEach(() => {
+    setNuxtAppInstance(createMockNuxtApp())
+  })
+
+  it('should handle being passed to watch', async () => {
+    const q = ref<null | string>('test')
+    const promiseFn = vi.fn(() => Promise.resolve('test'))
+    const { execute } = useAsyncData('execute-watch', promiseFn, { immediate: false })
+    expect(promiseFn).toHaveBeenCalledTimes(0)
+
+    // @ts-expect-error type is not valid
+    watch(q, execute)
+
+    expect(promiseFn).toHaveBeenCalledTimes(0)
+
+    q.value = null
+    await nextTick()
+    await flushPromises()
+    expect(promiseFn).toHaveBeenCalledTimes(1)
   })
 })

@@ -205,7 +205,12 @@ export function useAsyncData<
   // TODO: Else, somehow check for conflicting keys with different defaults or fetcher
   const asyncData = { ...nuxt._asyncData[key] } as AsyncData<DataT | DefaultT, (NuxtErrorDataT extends Error | NuxtError ? NuxtErrorDataT : NuxtError<NuxtErrorDataT>)>
 
-  asyncData.refresh = asyncData.execute = (opts = {}) => {
+  asyncData.refresh = asyncData.execute = (...args) => {
+    const [_opts, newValue = undefined] = args
+    const opts = _opts && newValue === undefined && typeof _opts === 'object' ? _opts : {}
+    if (process.dev && newValue !== undefined && (!_opts || typeof _opts !== 'object')) {
+      console.warn('[nuxt] [useAsyncData] Do not pass `execute` directly to `watch`. Instead, use an inline function, such as `watch(q, () => execute())`.')
+    }
     if (nuxt._asyncDataPromises[key]) {
       if (isDefer(opts.dedupe ?? options.dedupe)) {
         // Avoid fetching same key more than once at a time
