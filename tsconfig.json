@@ -19,6 +19,7 @@
   "exclude": [
     "**/*/dist/*",
     "**/.nuxt/**",
-    "**/nuxt.d.ts"
+    "**/nuxt.d.ts",
+    "**/*.test-d.ts"
   ]
 }
