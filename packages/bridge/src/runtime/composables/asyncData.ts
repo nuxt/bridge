@@ -16,7 +16,13 @@ export type MultiWatchSources = (WatchSource<unknown> | object)[]
 
 export type AsyncDataRequestStatus = 'idle' | 'pending' | 'success' | 'error'
 
-export interface AsyncDataOptions<
+/**
+ * Used instead of the built-in `NoInfer` for `getCachedData` together with a required `transform`:
+ * with the built-in one, passing both options still fails overload resolution.
+ */
+type _NoInferWithUndefined<T> = [T][T extends any ? 0 : never]
+
+interface BaseAsyncDataOptions<
   ResT,
   DataT = ResT,
   PickKeys extends KeysOf<DataT> = KeysOf<DataT>,
@@ -36,16 +42,6 @@ export interface AsyncDataOptions<
    * a factory function to set the default value of the data, before the async function resolves - useful with the `lazy: true` or `immediate: false` options
    */
   default?: () => DefaultT | Ref<DefaultT>
-  /**
-   * Provide a function which returns cached data.
-   * A `undefined` return value will trigger a fetch.
-   * Default is `key => nuxt.isHydrating ? nuxt.payload.data[key] : nuxt.static.data[key]` which only caches data when payloadExtraction is enabled.
-   */
-  getCachedData?: (key: string, nuxtApp: NuxtAppCompat) => NoInfer<DataT> | undefined
-  /**
-   * A function that can be used to alter handler function result after resolving
-   */
-  transform?: _Transform<ResT, DataT>
   /**
    * Only pick specified keys in this array from the handler function result
    */
@@ -68,6 +64,42 @@ export interface AsyncDataOptions<
    * @default 'cancel'
    */
   dedupe?: 'cancel' | 'defer'
+}
+
+export interface AsyncDataOptions<
+  ResT,
+  DataT = ResT,
+  PickKeys extends KeysOf<DataT> = KeysOf<DataT>,
+  DefaultT = null,
+> extends BaseAsyncDataOptions<ResT, DataT, PickKeys, DefaultT> {
+  /**
+   * Provide a function which returns cached data.
+   * A `undefined` return value will trigger a fetch.
+   * Default is `key => nuxt.isHydrating ? nuxt.payload.data[key] : nuxt.static.data[key]` which only caches data when payloadExtraction is enabled.
+   */
+  getCachedData?: (key: string, nuxtApp: NuxtAppCompat) => NoInfer<DataT> | undefined
+  /**
+   * A function that can be used to alter handler function result after resolving
+   */
+  transform?: _Transform<ResT, DataT>
+}
+
+export interface AsyncDataOptionsWithTransform<
+  ResT,
+  DataT = ResT,
+  PickKeys extends KeysOf<DataT> = KeysOf<DataT>,
+  DefaultT = null,
+> extends BaseAsyncDataOptions<ResT, DataT, PickKeys, DefaultT> {
+  /**
+   * Provide a function which returns cached data.
+   * A `undefined` return value will trigger a fetch.
+   * Default is `key => nuxt.isHydrating ? nuxt.payload.data[key] : nuxt.static.data[key]` which only caches data when payloadExtraction is enabled.
+   */
+  getCachedData?: (key: string, nuxtApp: NuxtAppCompat) => _NoInferWithUndefined<DataT | undefined>
+  /**
+   * A function that can be used to alter handler function result after resolving
+   */
+  transform: _Transform<ResT, DataT>
 }
 
 export interface AsyncDataExecuteOptions {
@@ -110,6 +142,26 @@ export function useAsyncData<
   DefaultT = null,
 > (
   handler: (ctx?: NuxtAppCompat) => Promise<ResT>,
+  options: AsyncDataOptionsWithTransform<ResT, DataT, PickKeys, DefaultT>
+): AsyncData<PickFrom<DataT, PickKeys> | DefaultT, (NuxtErrorDataT extends Error | NuxtError ? NuxtErrorDataT : NuxtError<NuxtErrorDataT>) | null>
+export function useAsyncData<
+  ResT,
+  NuxtErrorDataT = unknown,
+  DataT = ResT,
+  PickKeys extends KeysOf<DataT> = KeysOf<DataT>,
+  DefaultT = DataT,
+> (
+  handler: (ctx?: NuxtAppCompat) => Promise<ResT>,
+  options: AsyncDataOptionsWithTransform<ResT, DataT, PickKeys, DefaultT>
+): AsyncData<PickFrom<DataT, PickKeys> | DefaultT, (NuxtErrorDataT extends Error | NuxtError ? NuxtErrorDataT : NuxtError<NuxtErrorDataT>) | null>
+export function useAsyncData<
+  ResT,
+  NuxtErrorDataT = unknown,
+  DataT = ResT,
+  PickKeys extends KeysOf<DataT> = KeysOf<DataT>,
+  DefaultT = null,
+> (
+  handler: (ctx?: NuxtAppCompat) => Promise<ResT>,
   options?: AsyncDataOptions<ResT, DataT, PickKeys, DefaultT>
 ): AsyncData<PickFrom<DataT, PickKeys> | DefaultT, (NuxtErrorDataT extends Error | NuxtError ? NuxtErrorDataT : NuxtError<NuxtErrorDataT>) | null>
 export function useAsyncData<
@@ -121,6 +173,28 @@ export function useAsyncData<
 > (
   handler: (ctx?: NuxtAppCompat) => Promise<ResT>,
   options?: AsyncDataOptions<ResT, DataT, PickKeys, DefaultT>
+): AsyncData<PickFrom<DataT, PickKeys> | DefaultT, (NuxtErrorDataT extends Error | NuxtError ? NuxtErrorDataT : NuxtError<NuxtErrorDataT>) | null>
+export function useAsyncData<
+  ResT,
+  NuxtErrorDataT = unknown,
+  DataT = ResT,
+  PickKeys extends KeysOf<DataT> = KeysOf<DataT>,
+  DefaultT = null,
+> (
+  key: string,
+  handler: (ctx?: NuxtAppCompat) => Promise<ResT>,
+  options: AsyncDataOptionsWithTransform<ResT, DataT, PickKeys, DefaultT>
+): AsyncData<PickFrom<DataT, PickKeys> | DefaultT, (NuxtErrorDataT extends Error | NuxtError ? NuxtErrorDataT : NuxtError<NuxtErrorDataT>) | null>
+export function useAsyncData<
+  ResT,
+  NuxtErrorDataT = unknown,
+  DataT = ResT,
+  PickKeys extends KeysOf<DataT> = KeysOf<DataT>,
+  DefaultT = DataT,
+> (
+  key: string,
+  handler: (ctx?: NuxtAppCompat) => Promise<ResT>,
+  options: AsyncDataOptionsWithTransform<ResT, DataT, PickKeys, DefaultT>
 ): AsyncData<PickFrom<DataT, PickKeys> | DefaultT, (NuxtErrorDataT extends Error | NuxtError ? NuxtErrorDataT : NuxtError<NuxtErrorDataT>) | null>
 export function useAsyncData<
   ResT,
