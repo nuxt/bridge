@@ -22,6 +22,28 @@ describe('useCookie', () => {
     useCookie('cookie-readonly', { default: () => 'foo', readonly: true })
     expect(document.cookie).toContain('cookie-readonly=foo')
   })
+
+  it('should keep number-like cookie values that cannot be safely parsed as strings', () => {
+    const values = ['4e71375682906041', '9007199254740993', '12345678901234567890', '1.0', '-0', '1e3', 'Infinity']
+    for (const [index, value] of values.entries()) {
+      document.cookie = `cookie-unsafe-number-${index}=${value}`
+      expect(useCookie(`cookie-unsafe-number-${index}`, { readonly: true }).value).toBe(value)
+    }
+  })
+
+  it('should parse other cookie values as before', () => {
+    const values: Array<[string, unknown]> = [
+      ['42', 42],
+      ['3.14', 3.14],
+      ['true', true],
+      [encodeURIComponent(JSON.stringify({ foo: 'bar' })), { foo: 'bar' }],
+      ['hello', 'hello']
+    ]
+    for (const [index, [raw, expected]] of values.entries()) {
+      document.cookie = `cookie-parsed-${index}=${raw}`
+      expect(useCookie(`cookie-parsed-${index}`, { readonly: true }).value).toEqual(expected)
+    }
+  })
 })
 
 describe('navigateTo', () => {
