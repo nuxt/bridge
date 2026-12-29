@@ -478,6 +478,8 @@ describe('dynamic paths', () => {
       expect(lazyRequests.filter(request => !request.startsWith(lazyAssetURL))).toEqual([])
       expect(pageErrors).toEqual([])
     } finally {
+      // Closing the page disposes responses that still-running route handlers are about to fulfill with.
+      await page.unrouteAll({ behavior: 'wait' })
       await page.close()
     }
   }
