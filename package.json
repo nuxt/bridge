@@ -29,7 +29,7 @@
     "eslint-import-resolver-typescript": "^4.4.6",
     "eslint-plugin-import-x": "^4.20.5",
     "eslint-plugin-jsdoc": "65.10.4",
-    "eslint-plugin-unicorn": "^80.0.0",
+    "eslint-plugin-unicorn": "^81.0.2",
     "eslint-plugin-vue": "^10.14.0",
     "execa": "10.2.1",
     "globals": "^17.15.1",
